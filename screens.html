@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Все макеты · Справлюсь сама. Хотя нет</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/svg+xml" href="assets/nen.svg">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="screens.css">
+  <script defer src="src/content.js"></script>
+  <script defer src="src/ui.js"></script>
+  <script defer src="src/screens.js"></script>
+</head>
+<body class="atlas">
+  <div class="page">
+    <header><div id="brand"></div><a class="button pink play" href="index.html">Играть <span aria-hidden="true">↗</span></a></header>
+    <div class="heading"><h1>Справлюсь сама. <span>Хотя нет</span></h1><p>28 экранов</p></div>
+    <div class="controls">
+      <div class="modes" role="group" aria-label="Устройство">
+        <button data-mode="desktop">Компьютер</button>
+        <button data-mode="mobile">Телефон</button>
+      </div>
+      <nav aria-label="Разделы"></nav>
+    </div>
+    <main id="gallery"></main>
+    <p class="foot">В примере 9 дел у героини и 11 у партнёра. В игре списки зависят от ваших ответов.</p>
+  </div>
+  <dialog id="viewer" aria-label="Просмотр экрана">
+    <div class="bar"><button id="prev" aria-label="Предыдущий"></button><b id="caption" aria-live="polite"></b><button id="next" aria-label="Следующий"></button><a id="open" target="_blank" rel="noopener">В игре ↗</a><button id="dismiss" aria-label="Закрыть"></button></div>
+    <div class="canvas"><img alt="" id="large"></div>
+  </dialog>
+</body>
+</html>
