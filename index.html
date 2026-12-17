@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Справлюсь сама. Хотя нет — игра НЭН и СберЗдоровья</title>
+  <meta name="description" content="Двадцать дел, которые появляются во время беременности. Что взять на себя, а что передать партнёру? Сыграйте и получите два списка дел.">
+  <meta name="theme-color" content="#f9f7f1">
+  <meta property="og:title" content="Справлюсь сама. Хотя нет">
+  <meta property="og:description" content="Игра НЭН и СберЗдоровья. Разделите 20 дел на двоих и получите свои списки.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://nancykhacha.github.io/nen-sberzdorovie-game/assets/cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" href="assets/nen.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/img/00-start.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="src/content.js"></script>
+  <script defer src="src/ui.js"></script>
+  <script defer src="src/game.js"></script>
+</head>
+<body data-input="pointer">
+  <div class="paper" aria-hidden="true">
+    <svg class="loop top" viewBox="0 0 300 210" fill="none"><path d="M-22 174C114 205 247 113 204 64C165 20 119 95 226 119C264 128 333 144 449 178"/></svg>
+    <svg class="loop bottom" viewBox="0 0 294 202" fill="none"><path d="M319 84C226 37 147 74 164 112C180 146 222 125 205 92C181 48 32 71 5 238"/></svg>
+  </div>
+  <div id="game"></div>
+  <dialog id="popup" aria-labelledby="modal-heading"></dialog>
+  <noscript>Для игры включите JavaScript в браузере.</noscript>
+</body>
+</html>
