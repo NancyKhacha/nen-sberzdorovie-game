@@ -35,7 +35,7 @@ async function check(p,key,w){
    for(const el of root.querySelectorAll('.button,.tab,.close')){
      if(getComputedStyle(el).borderTopLeftRadius!=='10px')bad.push('button radius');
    }
-   const divided=root.querySelector('.ask,.tasks,.empty');
+   const divided=root.querySelector('.ask,.task-group,.empty');
    if(divided&&getComputedStyle(divided,'::before').borderImageSource==='none')bad.push('missing divider');
    const digits=root.querySelector('.intro-title');
    if(digits&&(box(digits).right>box(root.querySelector('.art')).right||getComputedStyle(title).backgroundImage==='none'))bad.push('intro graphic');
@@ -85,9 +85,35 @@ async function checkPNG(p,name){
  assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  assert.equal(bytes.readUInt32BE(16),1080);
  const height=bytes.readUInt32BE(20);
- assert(height>600&&height<4096);
+ assert(height>600&&height<6500);
  assert(bytes.length>20000);
  return height;
+}
+async function checkPDF(p,name){
+ const [download]=await Promise.all([
+   p.waitForEvent('download',{timeout:15000}),
+   p.locator('[data-go="pdf"]').click()
+ ]);
+ assert.equal(download.suggestedFilename(),'nen-'+name+'.pdf');
+ assert.equal(await download.failure(),null);
+ const bytes=fs.readFileSync(await download.path());
+ assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+ const report=await p.evaluate(async data=>{
+   const lists=resultLists(frames[step].side,answers,marks);
+   const plan=planPages(lists,window.checklistPDF);
+   const pdf=await PDFLib.PDFDocument.load(data);
+   return {
+     ok:plan.every(page=>page.rows>0&&page.free>=-3*page.rows),
+     expected:lists.flatMap(l=>l.items.map(t=>t.number)),
+     numbers:plan.flatMap(page=>page.groups.flatMap(g=>g.items.map(t=>t.number))),
+     pages:pdf.getPageCount(),parts:plan.length,
+     links:pdf.getPages().flatMap(page=>page.node.Annots()?.asArray().map(ref=>
+       pdf.context.lookup(ref).get(PDFLib.PDFName.of('A')).get(PDFLib.PDFName.of('URI')).decodeText())||[])
+   };
+ },bytes.toString('base64'));
+ assert(report.ok);assert.equal(report.pages,report.parts);
+ assert.deepEqual(report.numbers,report.expected);
+ assert.deepEqual(report.links,report.expected.includes(17)?[config.links.calendar]:[]);
 }
 async function play(b,w,h,assignment){
  const p=await open(b,w,h);
@@ -124,12 +150,25 @@ async function play(b,w,h,assignment){
  await p.evaluate(()=>{window.copied=[];Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.copied.push(t)},configurable:true})});
  for(const [side,count] of [['self',nSelf],['partner',20-nSelf]]){
   await go(side);await check(p,side,w);assert.equal(await p.locator('li').count(),count);
-  if(!count){assert(await p.locator('.empty').isVisible());assert.equal(await p.locator('.download').count(),0);continue}
+  if(!count){assert(await p.locator('.empty').isVisible());assert.equal(await p.locator('.formats').count(),0);continue}
   await p.locator('li label').last().click();assert.equal(await p.locator('input:checked').count(),1);
   await go('copy');
   const list=await p.evaluate(()=>window.copied.at(-1).split('\n'));
-  assert.equal(list.length,count+1);assert(list.at(-1).startsWith('✓ '));
-  await checkPNG(p,side==='self'?'moi-dela':'dela-partnera');
+  const items=config.frames.filter(q=>q.number&&assignment(q.number)===(side==='self'));
+  const checked=list.filter(line=>/^[✓☐] /.test(line));
+  assert.equal(checked.length,count);assert(checked.at(-1).startsWith('✓ '));
+  const titles=Object.entries(config.groups).filter(([key])=>items.some(t=>t.group===key)).map(([,s])=>s);
+  assert.deepEqual((await p.locator('.task-group h2').allTextContents()).map(s=>s.replace(/\u00a0/g,' ')),titles);
+  for(const title of titles)assert(list.includes(title));
+  for(const t of items)assert(list.includes('   '+t.note));
+  assert.equal(await p.locator('.note').count(),count);
+  const hasTip=items.some(t=>t.number===17);
+  assert.equal(await p.locator('.calendar-promo').count(),Number(hasTip));
+  assert.equal(list.join('\n').includes(config.links.calendar),hasTip);
+  if(hasTip)assert.equal(await p.locator('li:has([value="17"]) .calendar-promo a').getAttribute('href'),config.links.calendar);
+  const filename=side==='self'?'moi-dela':'dela-partnera';
+  await checkPNG(p,filename);
+  await checkPDF(p,filename);
   assert.equal(await p.locator('input:checked').count(),1);
  }
  await click('.list-end .quiet');assert.equal(await key(),'21-finish');
@@ -137,6 +176,9 @@ async function play(b,w,h,assignment){
  assert.deepEqual(snapshot.map(l=>l.items.length),[nSelf,20-nSelf]);
  assert.deepEqual(snapshot.map(l=>l.items.filter(v=>v.done).length),[Number(nSelf>0),Number(nSelf<20)]);
  assert.equal(new Set(snapshot.flatMap(l=>l.items.map(q=>q.text))).size,20);
+ for(const key of Object.keys(config.groups))assert.equal(snapshot.flatMap(l=>l.groups.filter(g=>g.key===key).flatMap(g=>g.items)).length,10);
+ assert(snapshot.some(l=>l.groups.some(g=>g.key==='situational'&&g.items.some(t=>t.number===10))));
+ await checkPDF(p,'20-del-na-dvoih');
  assert((await checkPNG(p,'20-del-na-dvoih'))>2000);
  await go('self');await p.keyboard.press('Escape');assert.equal(await key(),'21-finish');
  await go('restart');assert.equal(await key(),'00-start');assert.deepEqual(await p.evaluate(()=>[answers.length,marks.size]),[0,0]);

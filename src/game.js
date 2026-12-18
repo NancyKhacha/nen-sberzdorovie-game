@@ -35,7 +35,16 @@ function previous(){
 }
 async function copyList(button) {
   const f=frames[step];
-  const text=[f.title,...userTasks(answers,f.side).map(q=>(marks.has(q.number)?'✓ ':'☐ ')+q.task)].join('\n');
+  const [list]=resultLists(f.side,answers,marks);
+  const lines=[list.title];
+  for(const group of list.groups){
+    lines.push('',group.title);
+    for(const t of group.items){
+      lines.push((t.done?'✓ ':'☐ ')+t.text,'   '+t.note);
+      if(t.tip==='calendar')lines.push('   '+calendarTip.title+' — '+links.calendar);
+    }
+  }
+  const text=lines.join('\n');
   let done=false;
   try {await navigator.clipboard.writeText(text); done=true} catch {
     const field=document.createElement('textarea');field.value=text;
@@ -68,7 +77,8 @@ document.addEventListener('click',ev=>{
      if(frames[step].side!==cmd)show(frames.findIndex(f=>f.side===cmd));break;
    case 'restart':answers.length=0;marks.clear();show(0);break;
    case 'copy':copyList(button);break;
-   case 'download':downloadResult(button,frames[step].side,answers,marks);break;
+   case 'pdf':case 'download':
+    downloadResult(button,frames[step].side,answers,marks,cmd==='pdf'?'pdf':'png');break;
  }
 });
 document.addEventListener('keydown',e=>{

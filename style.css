@@ -124,7 +124,7 @@ h1{font:700 var(--h)/1.1 var(--title);letter-spacing:-.022em;text-wrap:balance}
 .prose:first-child{margin-top:0}
 .prose p+p{margin-top:.8em}
 /* Уголок и концы реплики сохраняют свой размер при любой ширине. */
-.ask::before,.tasks::before,.empty::before{
+.ask::before,.task-group::before,.empty::before{
   content:"";
   display:block;
   box-sizing:border-box;
@@ -157,29 +157,37 @@ h1{font:700 var(--h)/1.1 var(--title);letter-spacing:-.022em;text-wrap:balance}
 .opened .tab:not(.active){background:#f1eef5;color:var(--soft)}
 .opened .active{cursor:default}
 .tasks{list-style:none}
-.tasks::before,.empty::before{margin-bottom:8px}
-.tasks li+li{margin-top:4px}
+.task-group::before,.empty::before{margin-bottom:12px}
+.task-group+.task-group{margin-top:20px}
+.task-group h2{margin:0 0 6px;font:700 1.65rem/1.18 var(--title);letter-spacing:-.02em}
+.tasks li+li{margin-top:6px}
 .tasks label{display:flex;position:relative;align-items:flex-start;gap:14px;font-size:1.125rem;padding:9px 0;min-height:44px;line-height:1.45}
+.task strong,.calendar-promo strong{font-weight:600}
+.task .note{display:block;color:#544e60;margin-top:3px;font-size:1rem;line-height:1.45}
+.calendar-promo{background:#e2f6ec;color:var(--forest);margin:7px 0 14px;padding:18px 20px 10px;border-radius:var(--radius);font:400 1rem/1.45 var(--body)}
+.calendar-promo strong{display:block;margin-bottom:5px;font:700 1.3125rem/1.2 var(--title)}
+.calendar-promo a{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.calendar-promo svg{width:20px;height:20px}
 .box{width:22px;height:22px;margin-top:2px;flex:none;border-radius:6px;border:2px solid var(--purple);display:grid;place-items:center}
 .box svg{visibility:hidden;height:18px;width:18px;stroke-width:2.75}
 .tasks input{position:absolute;opacity:0;width:24px;height:24px}
 .tasks input:checked +.box{background:var(--purple);border-color:var(--purple)}
 .tasks input:checked +.box svg{visibility:visible;color:white}
-.tasks input:checked~.task{text-decoration:line-through;color:#675d74}
+.tasks input:checked~.task strong{text-decoration:line-through;color:#675d74}
 .list-end,.popup-actions{gap:20px;flex-wrap:wrap}
-.list-end{gap:12px;justify-content:center}
-.list-end .button{flex:1 1 auto;padding-inline:16px}
-.download{
+.list-end{flex-direction:column;gap:12px;justify-content:center}
+.formats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+.list-end .button{width:100%;padding-inline:16px}
+.formats .button{
   min-height:48px;
-  padding:10px 18px;
+  padding:10px 6px;
   border:1.5px solid var(--ink);
   color:var(--ink);
   background:var(--paper);
   font-size:1rem;
   line-height:1.5
 }
-.finish .download{margin-top:0}
-.download:disabled{opacity:.65;cursor:progress}
+.formats .button:disabled{opacity:.65;cursor:progress}
 .save-status{display:block;color:#9e1d56;line-height:1.4}
 .save-status:not(:empty){margin-top:10px}
 .finish .prose{margin-top:1.25rem}
@@ -199,7 +207,7 @@ html:has(dialog[open]){overflow:hidden}
 .continue{font-size:1rem;font-weight:600}
 
 @media(hover:hover){
-  .button.download:hover{border-color:var(--purple);color:var(--purple)}
+  .formats .button:hover{border-color:var(--purple);color:var(--purple)}
   .button.pink:hover{background:#ba2066}
   .button.green:hover{background:#23c98e}
   .quiet:hover{text-decoration:underline;text-underline-offset:.2em}
@@ -298,7 +306,11 @@ html:has(dialog[open]){overflow:hidden}
   .list-end,.popup-actions{flex-direction:column;gap:5px}
   .list-end .button,.popup-actions .button{width:100%}
   .list-end{gap:12px}
-  .download{min-height:50px;padding:10px 14px}
+  .formats{gap:8px}
+  .formats .button{min-height:50px}
+  .task-group h2{font-size:1.5rem}
+  .tasks label{gap:12px}
+  .calendar-promo{padding:16px 16px 8px}
   .finish .prose{margin-top:1rem}
   #popup{
     margin:0;

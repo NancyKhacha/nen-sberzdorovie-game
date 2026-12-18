@@ -1,24 +1,11 @@
 'use strict';
 
 // Все данные берём из текущей партии. Для картинки не нужен сервер.
-function resultLists(side,answers,marks){
-  return frames.filter(f=>f.kind==='list'&&(!side||side===f.side)).map(f=>({
-    title:f.title,side:f.side,
-    items:userTasks(answers,f.side).map(q=>({text:q.task,done:marks.has(q.number)}))
-  }));
-}
-
 async function cardArtwork(){
   // При открытии index.html с диска браузер запрещает сохранять canvas
   // с file://-картинками. В этом режиме используем те же файлы как data URL.
   if(location.protocol==='file:'&&!window.localCardArt){
-    await new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      script.src='assets/card-local.js';
-      script.onload=resolve;
-      script.onerror=reject;
-      document.head.append(script);
-    });
+    await loadResultScript('assets/card-local.js');
   }
   const sources=window.localCardArt||[
     'assets/nen.svg','assets/sberhealth.svg','assets/twenty.svg','assets/reply.svg',
@@ -50,6 +37,7 @@ function wrapTask(context,text,available){
 async function renderResult(lists){
   const [images]=await Promise.all([
     cardArtwork(),
+    window.calendarQR||loadResultScript('assets/calendar-qr.js'),
     document.fonts.load('700 74px "Fira Sans"','дел на двоих'),
     document.fonts.load('600 40px "Onest"','Готово 10 из 20 Мои дела партнёра'),
     document.fonts.load('400 38px "Onest"','Дела 20')
@@ -58,22 +46,39 @@ async function renderResult(lists){
   const canvas=document.createElement('canvas');
   const ctx=canvas.getContext('2d');
   const width=1080,margin=60,right=width-margin,column=right-margin;
-  const header=458,taskX=margin+65,line=51,body='400 38px "Onest"';
-  const ink='#2a2141',purple='#8052cd';
-  ctx.font=body;
-  // Сначала считаем переносы и высоту, затем рисуем без обрезки и прокрутки.
+  const header=458,taskX=margin+62,ink='#2a2141',purple='#8052cd';
+  const heading='600 35px "Onest"',body='400 32px "Onest"';
+  const promoTitle='600 33px "Onest"',promoBody='400 30px "Onest"';
+  function measure(font,text,available=right-taskX){
+    ctx.font=font;
+    return wrapTask(ctx,text,available);
+  }
   let height=header;
   const sections=lists.map(list=>{
     const top=height+44;
-    height=top+128;
-    const rows=list.items.map(item=>{
+    height=top+88;
+    const groups=list.groups.map(group=>{
       const y=height;
-      const lines=wrapTask(ctx,item.text,right-taskX);
-      height+=line*lines.length+24;
-      return {...item,y,lines};
+      height+=88;
+      const rows=group.items.map(item=>{
+        const rowY=height;
+        const titles=measure(heading,item.text);
+        const notes=measure(body,item.note);
+        height+=titles.length*44+notes.length*40+30;
+        let promo;
+        if(item.tip==='calendar'){
+          const titles=measure(promoTitle,calendarTip.title,680);
+          const notes=measure(promoBody,calendarTip.body,680);
+          const h=Math.max(254,66+titles.length*42+notes.length*38);
+          promo={top:height-4,titles,notes,h};
+          height+=h+28;
+        }
+        return {done:item.done,y:rowY,titles,notes,promo};
+      });
+      return {y,title:group.title,rows};
     });
-    if(!rows.length)height+=line+24;
-    return {...list,top,rows};
+    if(!groups.length)height+=88;
+    return {...list,top,groups};
   });
   canvas.width=width;
   canvas.height=height+36;
@@ -107,31 +112,49 @@ async function renderResult(lists){
   ctx.drawImage(twenty,margin-4,145,206,imageHeight(twenty,206));
   text('дел на двоих',margin,363,'700 74px "Fira Sans"');
 
-  for(const section of sections){
-    const {rows,top,title,side}=section;
+  function promoBlock({top,titles,notes,h}){
+    rect(margin,top,column,h,24,'#e2f6ec');
+    const x=margin+28;
+    titles.forEach((v,i)=>text(v,x,top+46+42*i,promoTitle,'#14382e'));
+    notes.forEach((v,i)=>text(v,x,top+54+42*titles.length+38*i,promoBody,'#14382e'));
+    const qr=window.calendarQR,unit=5,size=(qr.length+8)*unit;
+    const mx=right-size-24,my=Math.round(top+(h-size)/2);
+    ctx.fillStyle='#fff';
+    ctx.fillRect(mx,my,size,size);
+    ctx.fillStyle=ink;
+    qr.forEach((line,i)=>{
+      for(let j=0;j<line.length;j++)if(line[j]==='1')ctx.fillRect(mx+(4+j)*unit,my+(4+i)*unit,unit,unit);
+    });
+  }
+  for(const {items,groups,top,title,side} of sections){
     const self=side==='self';
-    const heading='600 42px "Onest"';
-    ctx.font=heading;
+    const name='600 42px "Onest"';
+    ctx.font=name;
     rect(margin,top,ctx.measureText(title).width+54,76,20,self?'#ffdcec':'#c7f5e1');
-    text(title,margin+27,top+38,heading,self?'#75234b':'#154e39');
+    text(title,margin+27,top+38,name,self?'#75234b':'#154e39');
     ctx.textAlign='right';
-    if(rows.length)text('Готово '+rows.filter(r=>r.done).length+' из '+rows.length,right,top+39,'600 32px "Onest"','#534b63');
+    if(items.length)text('Готово '+items.filter(r=>r.done).length+' из '+items.length,right,top+39,'600 32px "Onest"','#534b63');
     ctx.textAlign='left';
-    ctx.drawImage(reply,margin,top+95,column,26);
-    if(!rows.length)text('Нет дел в этом списке',margin,top+157,body,'#534b63');
-    for(const {lines,done,y} of rows){
-      rect(margin+2,y+7,38,38,10,done?purple:'#fff',purple);
-      if(done){
-        ctx.strokeStyle='white';
-        ctx.lineWidth=4;
-        ctx.lineCap=ctx.lineJoin='round';
-        ctx.beginPath();
-        ctx.moveTo(margin+11,y+26);
-        ctx.lineTo(margin+19,y+34);
-        ctx.lineTo(margin+32,y+18);
-        ctx.stroke();
+    if(!items.length)text('Нет дел в этом списке',margin,top+144,body,'#534b63');
+    for(const group of groups){
+      ctx.drawImage(reply,margin,group.y+6,column,26);
+      text(group.title,margin,group.y+49,'700 42px "Fira Sans"');
+      for(const {titles,notes,done,y,promo} of group.rows){
+        rect(margin+2,y+5,35,35,10,done?purple:'#fff',purple);
+        if(done){
+          ctx.strokeStyle='white';
+          ctx.lineWidth=4;
+          ctx.lineCap=ctx.lineJoin='round';
+          ctx.beginPath();
+          ctx.moveTo(margin+10,y+22);
+          ctx.lineTo(margin+17,y+29);
+          ctx.lineTo(margin+29,y+16);
+          ctx.stroke();
+        }
+        titles.forEach((v,i)=>text(v,taskX,y+22+44*i,heading,done?'#675d74':ink));
+        notes.forEach((v,i)=>text(v,taskX,y+24+44*titles.length+40*i,body,'#544e60'));
+        if(promo)promoBlock(promo);
       }
-      lines.forEach((value,i)=>text(value,taskX,y+27+i*line,body,done?'#675d74':ink));
     }
   }
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
@@ -140,23 +163,23 @@ async function renderResult(lists){
   },'image/png'));
 }
 
-async function downloadResult(button,side,answers,marks){
+async function downloadResult(button,side,answers,marks,format){
   const status=button.closest('.reading').querySelector('.save-status');
   const lists=resultLists(side,answers,marks);
   button.disabled=true;
   button.setAttribute('aria-busy','true');
   status.textContent='';
   try{
-    const blob=await renderResult(lists);
+    const blob=format==='pdf'?await renderPDF(lists):await renderResult(lists);
     const link=document.createElement('a');
-    link.download='nen-'+(side==='self'?'moi-dela':side==='partner'?'dela-partnera':'20-del-na-dvoih')+'.png';
+    link.download='nen-'+(side==='self'?'moi-dela':side==='partner'?'dela-partnera':'20-del-na-dvoih')+'.'+format;
     link.href=URL.createObjectURL(blob);
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
   }catch(error){
-    status.textContent='Не удалось сохранить картинку. Попробуйте ещё раз.';
+    status.textContent='Не удалось сохранить файл. Попробуйте ещё раз.';
     console.error(error);
   }finally{
     button.disabled=false;

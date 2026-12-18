@@ -1,5 +1,5 @@
 'use strict';
-const {frames, choices, links, exampleSelf} = CONTENT;
+const {frames, choices, links, exampleSelf, groups:taskGroups, calendarTip} = CONTENT;
 const questions = frames.filter(f => f.kind === 'question');
 const example = questions.map(q => exampleSelf.includes(q.number) ? 'self' : 'partner');
 const finishIndex = frames.findIndex(f => f.kind === 'finish');
@@ -36,7 +36,19 @@ function illustration(f){
  return '<div class="art '+kind+'">'+title+'<img fetchpriority="high" src="assets/img/'+f.image+'" width="1024" height="1024" draggable="false" alt="'+escapeText(f.alt)+'"></div>';
 }
 const userTasks=(answers,side)=>questions.filter(f=>answers[f.number-1]===side);
-const downloadButton=label=>go('download','button download',label);
+function resultLists(side,answers,marks){
+  return frames.filter(f=>f.kind==='list'&&(!side||side===f.side)).map(f=>{
+    const assigned=userTasks(answers,f.side);
+    const groups=Object.entries(taskGroups).map(([key,title])=>({
+      key,title,
+      items:assigned.filter(q=>q.group===key).map(q=>({
+        number:q.number,text:q.task,note:q.note,tip:q.tip,done:marks.has(q.number)
+      }))
+    })).filter(group=>group.items.length);
+    return {title:f.title,side:f.side,groups,items:groups.flatMap(g=>g.items)};
+  });
+}
+const downloadButtons='<div class="formats">'+go('pdf','button save-pdf','Скачать PDF')+go('download','button download','Скачать PNG')+'</div>';
 const saveStatus='<span class="save-status" role="status"></span>';
 function tabs(answers,side=''){
  return '<div class="tabs'+(side?' opened':'')+'">'+['self','partner'].map((key,i)=>{
@@ -45,12 +57,17 @@ function tabs(answers,side=''){
    return go(key,'tab '+key+(side===key?' active':''),content,name+', '+count+(side===key?', открыты':''));
  }).join('')+'</div>';
 }
+function calendarPromo(){
+ return '<aside class="calendar-promo"><strong>'+typ(calendarTip.title)+'</strong><div>'+typ(calendarTip.body)+'</div><a href="'+links.calendar+'" target="_blank" rel="noopener noreferrer">'+calendarTip.action+icon('M6 18 18 6M6 6h12v12')+'</a></aside>';
+}
 function tasks(f,answers,marks){
- const items=userTasks(answers,f.side);
- const list=items.length?'<ul class="tasks">'+items.map(t=>
-  '<li><label><input type="checkbox" value="'+t.number+'" '+(marks.has(t.number)?'checked':'')+'><span class="box">'+tick+'</span><span class="task">'+typ(t.task)+'</span></label></li>'
- ).join('')+'</ul>':'<p class="empty">'+(f.side==='self'?'Все дела у партнёра. Можно выдохнуть!':'Все дела пока у вас. Можно сыграть ещё раз и поделить их иначе.')+'</p>';
- const cta=items.length?go('copy','button '+(f.side==='self'?'pink':'green'),copyIcon+'<span aria-live="polite">Скопировать список</span>')+downloadButton('Скачать PNG'):'';
+ const [{items,groups}]=resultLists(f.side,answers,marks);
+ const list=items.length?groups.map(group=>
+   '<section class="task-group"><h2>'+typ(group.title)+'</h2><ul class="tasks">'+group.items.map(t=>
+    '<li><label><input type="checkbox" value="'+t.number+'" '+(t.done?'checked':'')+'><span class="box">'+tick+'</span><span class="task"><strong>'+typ(t.text)+'</strong><span class="note">'+typ(t.note)+'</span></span></label>'+(t.tip==='calendar'?calendarPromo():'')+'</li>'
+   ).join('')+'</ul></section>'
+ ).join(''):'<p class="empty">'+(f.side==='self'?'Все дела у партнёра. Можно выдохнуть!':'Все дела пока у вас. Можно сыграть ещё раз и поделить их иначе.')+'</p>';
+ const cta=items.length?go('copy','button '+(f.side==='self'?'pink':'green'),copyIcon+'<span aria-live="polite">Скопировать список</span>')+downloadButtons:'';
  return '<h1>Списки дел</h1>'+tabs(answers,f.side)+list+'<div class="list-end">'+cta+go('finish','quiet','К результату')+'</div>'+saveStatus;
 }
 function main(f,answers,marks){
@@ -65,7 +82,7 @@ function main(f,answers,marks){
     const selfOnly=!answers.includes('partner');
     const title=selfOnly?'Все 20 дел остались у вас':f.title;
     const body=selfOnly?['Если решите поделить дела, покажите партнёру календарь беременности. В нём собраны развитие ребенка, изменения самочувствия мамы и план анализов и обследований по неделям.',...f.body.slice(1)]:f.body;
-    return '<div class="result-label">'+counter(20)+'Колода разобрана</div><h1>'+typ(title)+'</h1>'+tabs(answers)+downloadButton('Скачать результат в PNG')+saveStatus+paras(body)+toPartner(f,'pink');
+    return '<div class="result-label">'+counter(20)+'Колода разобрана</div><h1>'+typ(title)+'</h1>'+tabs(answers)+downloadButtons+saveStatus+paras(body)+toPartner(f,'pink');
   }
   case 'list':return tasks(f,answers,marks);
  }

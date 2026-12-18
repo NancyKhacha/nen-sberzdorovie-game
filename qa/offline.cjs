@@ -13,7 +13,7 @@ fs.writeFileSync('assets/card-local.js',local);
 const brand=read('src/ui.js').replaceAll('assets/nen.svg',nen).replaceAll('assets/sberhealth.svg',sber).replace("assets/img/'+f.image+'","'+pictures[f.image]+'");
 const game=read('src/game.js').replace("'assets/img/'+following.image","pictures[following.image]");
 const css=read('style.css').replaceAll('assets/twenty.svg',twenty).replaceAll('assets/reply.svg',reply);
-const js=['"use strict";','const pictures='+JSON.stringify(embedded)+';',local,read('src/content.js'),brand,read('src/result.js'),game].join('\n');
+const js=['"use strict";','const pictures='+JSON.stringify(embedded)+';',local,read('assets/calendar-qr.js'),read('assets/vendor/pdf-lib.min.js'),read('assets/pdf-parts.js'),read('src/content.js'),brand,read('src/pdf.js'),read('src/result.js'),game].join('\n');
 const src=read('index.html').replace(/  <meta property="og:image.*?\n/g,'').replace(/  <link rel="(?:preload|stylesheet)".*?\n/g,'').replace(/  <script defer.*?\n/g,'').replace('assets/nen.svg',nen).replace('</head>',()=>'<style>\n'+fonts+css+'</style>\n</head>').replace('</body>',()=>'<script>\n'+js+'\n</script>\n</body>');
 fs.mkdirSync('exports',{recursive:true});
 fs.writeFileSync('exports/nen-sberzdorovie.html',src);
