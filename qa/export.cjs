@@ -10,6 +10,21 @@ async function settle(p){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  });
 }
+async function cover(browser){
+ const p=await browser.newPage({viewport:{width:1200,height:630},reducedMotion:'reduce'});
+ await p.goto(base);
+ await p.addStyleTag({content:`
+   .start .button,.start .prose{display:none}
+   :root{--head:80px;--side:56px}
+   .layout{grid-template-columns:1fr 610px;padding-bottom:30px}
+   .layout .reading{margin-block:0 35px;padding:42px}
+   .start h1{font-size:64px}
+   .start .deck{font-size:28px;line-height:1.3;margin-top:28px}
+ `});
+ await settle(p);
+ await p.screenshot({path:'assets/cover.png'});
+ await p.close();
+}
 async function render(browser,mode,width,height,dpr,thumb){
  const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,reducedMotion:'reduce'});
  await p.goto(base);
@@ -33,6 +48,6 @@ async function render(browser,mode,width,height,dpr,thumb){
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,...fs.existsSync(chrome)?{executablePath:chrome}:{}});
- try{await Promise.all([render(browser,'mobile',390,844,2,585),render(browser,'desktop',1440,900,1,1280)])}
+ try{await Promise.all([cover(browser),render(browser,'mobile',390,844,2,585),render(browser,'desktop',1440,900,1,1280)])}
  finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -11,13 +11,17 @@ function show(next,focus=true){
  step=Math.max(0,Math.min(next,frames.length-1));
  const f=frames[step],modal=f.kind==='popup';
  const page=modal?frames[step-1]:f;
+ const backdrop=page.kind==='list'?frames[finishIndex].bg:page.bg;
+ document.documentElement.style.setProperty('--scene',backdrop);
+ document.querySelector('meta[name="theme-color"]').content=f.kind==='popup'?f.bg:backdrop;
  container.dataset.key=page.key;
  container.innerHTML=pageHtml(page,answers,marks);
- document.title=f.kind==='start'?f.title+' — Игра НЭН и СберЗдоровья':f.short+' — '+frames[0].title;
+ document.title=f.kind==='start'?f.title:f.short+' — '+frames[0].title;
  window.scrollTo({top:0,behavior:'instant'});
  const h=container.querySelector('h1');
  h.tabIndex=-1;
  if(modal){
+   popup.style.setProperty('--scene',f.bg);
    popup.innerHTML=modalHtml(f);popup.dataset.key=f.key;popup.showModal();
    popup.scrollTop=0;popup.querySelector('.close').focus({preventScroll:true});
  }else if(focus)h.focus({preventScroll:true});
@@ -64,6 +68,7 @@ document.addEventListener('click',ev=>{
      if(frames[step].side!==cmd)show(frames.findIndex(f=>f.side===cmd));break;
    case 'restart':answers.length=0;marks.clear();show(0);break;
    case 'copy':copyList(button);break;
+   case 'download':downloadResult(button,frames[step].side,answers,marks);break;
  }
 });
 document.addEventListener('keydown',e=>{
@@ -72,27 +77,5 @@ document.addEventListener('keydown',e=>{
 popup.addEventListener('cancel',e=>{e.preventDefault();show(step+1)});
 show(first,false);
 
-// Высоту текста измеряем после подгрузки шрифтов и при изменении ширины.
-// На коротком экране уменьшается только запас места под рисунок.
-function fitArt(){
- const text=container.querySelector('.reading');
- const layout=container.querySelector('.layout');
- if(!text||!layout)return;
- const s=getComputedStyle(layout);
- const fixed=container.querySelector('header').getBoundingClientRect().height+text.getBoundingClientRect().height+
-   parseFloat(s.paddingTop)+parseFloat(s.paddingBottom)+parseFloat(s.rowGap);
- layout.style.setProperty('--occupied',Math.ceil(fixed+1)+'px');
-}
-const measure=new ResizeObserver(fitArt);
-function watch(){
- measure.disconnect();
- measure.observe(container.querySelector('.reading'));
- measure.observe(container.querySelector('header'));
- fitArt();
-}
-new MutationObserver(watch).observe(container,{childList:true});
-watch();
-document.fonts.ready.then(fitArt);
-addEventListener('resize',fitArt);
 document.addEventListener('pointerdown',()=>document.body.dataset.input='pointer');
 document.addEventListener('keydown',()=>document.body.dataset.input='keys');

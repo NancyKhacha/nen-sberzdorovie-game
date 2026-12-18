@@ -1,4 +1,4 @@
-.atlas{background:#f1eef5}
+.atlas{background:#f5f2fb}
 .page{margin:auto;max-width:1750px;padding:0 4.5vw 42px}
 .atlas .play{min-height:44px;font-size:1rem;padding:11px 22px;gap:12px}
 .heading,.controls,.modes,nav,.bar,.bar button{display:flex;align-items:center}
@@ -16,7 +16,7 @@ nav [aria-pressed=true]{color:#522f94;background:#dfd3f0}
 #gallery.mobile{grid-template-columns:repeat(4,minmax(0,1fr))}
 .card{text-align:start;min-width:0}
 .card span{display:block;font:600 1.25rem/1.3 var(--title);margin-bottom:10px}
-.card img{width:100%;height:auto;border-radius:12px;background:var(--paper);box-shadow:0 6px 21px #2a214110}
+.card img{width:100%;height:auto;border-radius:var(--radius);background:var(--paper);box-shadow:0 6px 21px #2a214110}
 .card:hover img{box-shadow:0 10px 24px #2a214129}
 .foot{margin-top:42px;text-align:center;color:#5a5365}
 #viewer{width:fit-content;background:transparent;overflow:visible;max-height:none;max-width:96vw;color:white;border:0}
@@ -26,7 +26,7 @@ nav [aria-pressed=true]{color:#522f94;background:#dfd3f0}
 .bar button,.bar a{display:flex;min-width:42px;height:42px;justify-content:center;align-items:center;flex-shrink:0;border-radius:10px}
 .bar button:hover,.bar a:hover{background:#ffffff30}
 .bar a{padding:0 14px;font-weight:500;white-space:nowrap;margin:0 12px;background:#ffffff20}
-.canvas{overflow:auto;max-height:calc(100dvh - 94px);border-radius:12px;width:fit-content;margin:auto;overscroll-behavior:contain}
+.canvas{overflow:auto;max-height:calc(100dvh - 94px);border-radius:var(--radius);width:fit-content;margin:auto;overscroll-behavior:contain}
 .canvas img{width:min(94vw,1280px)}
 #viewer.mobile .canvas img{width:min(94vw,390px)}
 @media(max-width:900px){#gallery{grid-template-columns:1fr}#gallery.mobile{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 16px}.heading{margin-top:30px;gap:8px}.controls{gap:12px}.card span{font-size:1.125rem}}
